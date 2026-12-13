@@ -1,0 +1,87 @@
+/** Independent Administrasi accounts. Password PBKDF2 is computed by the edge, then peppered here. */
+const ADM_AUTH_HEADERS_=['ID','EMAIL','NAMA','ROLE','AKTIF','SALT','VERIFIER','VERSI_SESI','GAGAL_LOGIN','DIBLOKIR_SAMPAI','DIBUAT_PADA','DIUBAH_PADA'];
+function admAuthSheets_(){
+ const ss=admBook_();let users=ss.getSheetByName('ADM_Akun'),sessions=ss.getSheetByName('ADM_Sesi');
+ if(!users){users=ss.insertSheet('ADM_Akun');users.appendRow(ADM_AUTH_HEADERS_);users.setFrozenRows(1);}
+ if(!sessions){sessions=ss.insertSheet('ADM_Sesi');sessions.appendRow(['TOKEN_HASH','USER_ID','VERSI_SESI','BERAKHIR_PADA','DIBUAT_PADA']);sessions.setFrozenRows(1);}
+ return {users,sessions};
+}
+function admAuthSecret_(){const props=PropertiesService.getScriptProperties();let value=props.getProperty('ADM_PASSWORD_PEPPER');if(!value){value=Utilities.getUuid()+Utilities.getUuid();props.setProperty('ADM_PASSWORD_PEPPER',value);}return value;}
+function admAuthDigest_(value){return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(String(value),admAuthSecret_())).replace(/=+$/,'');}
+function admAuthRandom_(){return (Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');}
+function admAuthEqual_(a,b){a=String(a);b=String(b);let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0;}
+function admAuthEmail_(v){if(typeof v!=='string'||v.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.trim()))throw Error('INVALID_EMAIL');const email=v.trim().toLowerCase();if(/^[=+@-]/.test(email))throw Error('INVALID_EMAIL');return email;}
+function admAuthProof_(v){if(typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))throw Error('INVALID_PASSWORD_PROOF');return v;}
+function admAuthPublic_(r){return {id:r[0],email:r[1],name:String(r[2]).replace(/^'/,''),role:r[3],active:r[4]===true||r[4]===1};}
+function admAuthSession_(token){
+ if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))throw Error('AUTH_REQUIRED');
+ const sh=admAuthSheets_(),hash=admAuthDigest_('session:'+token),now=Date.now();
+ const s=sh.sessions.getDataRange().getValues().slice(1).find(r=>admAuthEqual_(r[0],hash)&&Number(r[3])>now);if(!s)throw Error('AUTH_REQUIRED');
+ const u=sh.users.getDataRange().getValues().slice(1).find(r=>r[0]===s[1]);if(!u||!admAuthPublic_(u).active||Number(u[7])!==Number(s[2]))throw Error('AUTH_REQUIRED');
+ return {...admAuthPublic_(u),uid:u[0],admin:u[3]==='ADMIN'};
+}
+function admAuthAudit_(who,action,target){const audit=admBook_().getSheetByName('ADM_Audit');if(audit)audit.appendRow([new Date(),who,action,target]);}
+function admAuthDispatch_(p){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  const sh=admAuthSheets_(),rows=sh.users.getDataRange().getValues().slice(1),x=p.record||{},action=p.action,now=Date.now();admAuthSecret_();
+  if(action==='authConfig')return {method:'password',setupRequired:rows.length===0};
+  if(action==='authChallenge'){
+   const email=admAuthEmail_(x.email),u=rows.find(r=>r[1]===email);
+   return {salt:u?u[5]:admAuthRandom_(),iterations:100000};
+  }
+  if(action==='authSetup'){
+   if(rows.length)throw Error('ADMIN_ALREADY_CONFIGURED');
+   const props=PropertiesService.getScriptProperties(),code=props.getProperty('ADM_SETUP_HASH'),expiry=Number(props.getProperty('ADM_SETUP_EXPIRES'));
+   const cache=CacheService.getScriptCache(),key='adm-setup-attempts',attempts=Number(cache.get(key)||0);if(attempts>=10)throw Error('TOO_MANY_ATTEMPTS');cache.put(key,String(attempts+1),900);
+   if(!code||expiry<now||typeof x.code!=='string'||!admAuthEqual_(code,admAuthDigest_('setup:'+x.code.trim())))throw Error('SETUP_CODE_INVALID');
+   const email=admAuthEmail_(x.email),salt=String(x.salt||'');if(!/^[a-f0-9]{64}$/.test(salt))throw Error('INVALID_PASSWORD_PROOF');
+   const id='ADMU-'+Utilities.getUuid(),name=String(x.name||'Admin Administrasi').trim().slice(0,100);
+   sh.users.appendRow([id,email,"'"+name,'ADMIN',true,salt,admAuthDigest_('password:'+admAuthProof_(x.proof)),1,0,0,new Date(),new Date()]);
+   props.deleteProperty('ADM_SETUP_HASH');props.deleteProperty('ADM_SETUP_EXPIRES');admAuthAudit_(id,'SETUP_ADM_ADMIN',id);return {configured:true};
+  }
+  if(action==='authLogin'){
+   const email=admAuthEmail_(x.email),u=rows.find(r=>r[1]===email),cache=CacheService.getScriptCache(),key='adm-login-'+admAuthDigest_(email),attempts=Number(cache.get(key)||0);
+   if(attempts>=10||u&&Number(u[9])>now)throw Error('TOO_MANY_ATTEMPTS');
+   const proof=admAuthProof_(x.proof),valid=u&&admAuthPublic_(u).active&&admAuthEqual_(u[6],admAuthDigest_('password:'+proof));
+   if(!valid){cache.put(key,String(attempts+1),900);if(u){u[8]=Number(u[8]||0)+1;if(u[8]>=10){u[9]=now+900000;u[8]=0;}sh.users.getRange(rows.indexOf(u)+2,9,1,2).setValues([[u[8],u[9]]]);}throw Error('INVALID_CREDENTIALS');}
+   sh.users.getRange(rows.indexOf(u)+2,9,1,2).setValues([[0,0]]);cache.remove(key);
+   const token=admAuthRandom_();sh.sessions.appendRow([admAuthDigest_('session:'+token),u[0],u[7],now+28800000,new Date()]);
+   const all=sh.sessions.getDataRange().getValues();for(let i=all.length-1;i>=1;i--)if(Number(all[i][3])<=now)sh.sessions.deleteRow(i+1);
+   admAuthAudit_(u[0],'LOGIN_HR',u[0]);return {user:admAuthPublic_(u),sessionToken:token};
+  }
+  const who=admAuthSession_(p.sessionToken);
+  if(action==='authMe')return {user:who};
+  if(action==='authLogout'){
+   const values=sh.sessions.getDataRange().getValues(),hash=admAuthDigest_('session:'+p.sessionToken);for(let i=values.length-1;i>=1;i--)if(admAuthEqual_(values[i][0],hash))sh.sessions.deleteRow(i+1);return {signedOut:true};
+  }
+  if(who.role!=='ADMIN')throw Error('ADMIN_REQUIRED');
+  if(action==='authUsers')return {users:rows.map(admAuthPublic_)};
+  if(action==='authCreateUser'){
+   const email=admAuthEmail_(x.email),name=String(x.name||'').trim(),salt=String(x.salt||'');if(!name||name.length>100||!['ADMIN','STAF'].includes(x.role)||!/^[a-f0-9]{64}$/.test(salt))throw Error('INVALID_ACCOUNT');
+   if(rows.some(r=>r[1]===email))throw Error('EMAIL_EXISTS');const id='ADMU-'+Utilities.getUuid();
+   sh.users.appendRow([id,email,"'"+name,x.role,true,salt,admAuthDigest_('password:'+admAuthProof_(x.proof)),1,0,0,new Date(),new Date()]);admAuthAudit_(who.uid,'CREATE_ADM_ACCOUNT',id);return {id};
+  }
+  const user=rows.find(r=>r[0]===x.id);if(!user)throw Error('ACCOUNT_NOT_FOUND');const index=rows.indexOf(user)+2;
+  if(action==='authPassword'){
+   if(!/^[a-f0-9]{64}$/.test(String(x.salt||'')))throw Error('INVALID_PASSWORD_PROOF');
+   user[5]=x.salt;user[6]=admAuthDigest_('password:'+admAuthProof_(x.proof));user[7]=Number(user[7])+1;user[8]=0;user[9]=0;user[11]=new Date();sh.users.getRange(index,6,1,7).setValues([user.slice(5,12)]);admAuthAudit_(who.uid,'RESET_ADM_PASSWORD',user[0]);return {updated:true};
+  }
+  if(action==='authSetActive'){
+   if(typeof x.active!=='boolean')throw Error('INVALID_ACCOUNT');if(user[0]===who.uid&&!x.active)throw Error('CANNOT_DISABLE_SELF');
+   if(!x.active&&user[3]==='ADMIN'&&rows.filter(r=>r[3]==='ADMIN'&&admAuthPublic_(r).active).length<=1)throw Error('LAST_ADMIN_REQUIRED');
+   user[4]=x.active;user[7]=Number(user[7])+1;user[11]=new Date();sh.users.getRange(index,5,1,8).setValues([user.slice(4,12)]);admAuthAudit_(who.uid,x.active?'ENABLE_ADM_ACCOUNT':'DISABLE_ADM_ACCOUNT',user[0]);return {updated:true};
+  }
+  throw Error('INVALID_ACTION');
+ }finally{lock.releaseLock();}
+}
+/** Run once in the Apps Script editor as the owner; never exposes credentials publicly. */
+function prepareAdminSetup(){
+ admOwner_();setupAdmin();
+ const lock=LockService.getScriptLock();lock.waitLock(20000);try{
+  if(admAuthSheets_().users.getLastRow()>1)throw Error('ADMIN_ALREADY_CONFIGURED');
+  const code=admAuthRandom_(),props=PropertiesService.getScriptProperties();props.setProperty('ADM_SETUP_HASH',admAuthDigest_('setup:'+code));props.setProperty('ADM_SETUP_EXPIRES',String(Date.now()+900000));
+  console.log('Kode penyiapan admin Administrasi (berlaku 15 menit): '+code);
+ }finally{lock.releaseLock();}
+}
+
