@@ -1,5 +1,5 @@
 // BLUECONNECT_ADMIN_MANAGED_V1
-// Foundation only. No public business endpoints or sample administration records.
+// Existing internal registers; additive public workflows are defined in AdminPublic.gs.
 function admOwner_() {
   const active=Session.getActiveUser().getEmail();
   const owner=Session.getEffectiveUser().getEmail();

@@ -1,5 +1,5 @@
 const COOKIE='__Host-admin_session';
-const PUBLIC=new Set(['authConfig','authChallenge','authLogin','authSetup']);
+const PUBLIC=new Set(['authConfig','authChallenge','authLogin','authSetup','publicBootstrap','publicCreateLetter','publicCreateRequest','publicLookupRequest','publicLookupLetter']);
 const AUTH_ACTIONS=new Set([...PUBLIC,'authMe','authLogout','authUsers','authCreateUser','authPassword','authSetActive']);
 const encoder=new TextEncoder();
 const json=(value,status=200,cookie)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(cookie?{'Set-Cookie':cookie}:{})}});
