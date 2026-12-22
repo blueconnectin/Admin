@@ -58,3 +58,7 @@ Variabel template: `{{NOMOR_SURAT}}`, `{{TANGGAL_SURAT}}`, `{{NAMA}}`, `{{PIHAK}
 Batas pembuatan publik default 200 dokumen/pengajuan per hari (Jakarta), dengan Script Property opsional `ADM_PUBLIC_DAILY_LIMIT`. Pembacaan dan retry dari permintaan yang sudah tersimpan tetap tersedia. Semua perubahan pengelolaan divalidasi di Apps Script, bukan hanya disembunyikan di frontend.
 
 Setelah push, pastikan workflow Sync Administrasi selesai, lalu build/deploy Worker yang sudah terhubung ke repo (`npm run build`, `npx wrangler deploy --config wrangler.jsonc`). Secret `ADMIN_APPS_SCRIPT_URL` tetap memakai deployment managed yang sama. Gateway BCI Mobile harus mengizinkan asset `/public.js`.
+
+
+## Build otomatis Cloudflare
+Hubungkan Workers Builds ke repository `blueconnectin/Admin`, production branch `main`, root `/`. Gunakan build command `npm run build` dan deploy command `npx wrangler deploy --config wrangler.jsonc`. Aktifkan build otomatis setiap push ke main dan pertahankan secret runtime `ADMIN_APPS_SCRIPT_URL`. Konfirmasi keberhasilan lewat log Builds dan beranda publik pada domain Administrasi; workflow sinkronisasi Apps Script terpisah dari deploy frontend.
