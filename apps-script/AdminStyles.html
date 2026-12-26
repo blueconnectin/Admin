@@ -260,4 +260,28 @@
  #admin-app .account-list .row>div:last-child{width:100%}
  #admin-app .account-list .row button{flex:1;min-height:42px;margin:0}
 }
+
+#admin-app .master-group-title{grid-column:1/-1;color:#1c4563;font-size:20px;margin:8px 0 0}
+#admin-app.master-page main>.heading{background:linear-gradient(115deg,#214c6d,#326c91);padding:25px 27px;border-radius:14px;margin-bottom:24px}
+#admin-app.master-page main>.heading h1{color:white;font-size:28px;margin:0}
+#master-detail{min-width:0}
+#master-detail #workflow-content{background:white;border:1px solid #d4e2ed;border-radius:14px;padding:24px}
+#master-detail #workflow-content>p{margin:0 0 20px}
+#master-detail .master-detail-actions{display:flex;gap:12px;margin:20px 0;flex-wrap:wrap}
+#master-detail .master-detail-actions button{min-height:44px;border-radius:9px;font-weight:650;border-color:#a7bfd2}
+#master-detail .master-list-filters{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+#master-detail #workflow-content .row{align-items:center}
+#master-detail #workflow-content .row p{font-size:13px}
+#master-detail #workflow-content .row button{width:auto}
+#master-detail #service-count{font-size:13px;font-weight:600;color:#49657b;margin:16px 0}
+#master-detail :is(#service-form,#odp-add){scroll-margin-top:90px}
+@media(max-width:760px){
+ #admin-app.master-page main>.heading{padding:22px 20px;border-radius:12px}
+ #admin-app.master-page main>.heading h1{font-size:25px}
+ #master-detail #workflow-content{padding:18px}
+ #master-detail .master-detail-actions{gap:9px}
+ #master-detail .master-detail-actions button{flex:1;font-size:12px;padding:11px 9px}
+ #master-detail #workflow-content .row button{min-width:60px;font-size:12px}
+ #master-detail .master-list-filters{gap:10px}
+}
 </style>
