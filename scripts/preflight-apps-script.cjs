@@ -29,6 +29,8 @@ try{
  const local=path.resolve('apps-script'),localKeys=new Set(files(local).map(f=>key(f,local))),remote=files(temp).filter(f=>!path.basename(f).startsWith('.')&&path.basename(f)!=='appsscript.json'),managed=remote.some(f=>/\.(gs|js)$/.test(f)&&fs.readFileSync(f,'utf8').includes('// BLUECONNECT_ADMIN_MANAGED_V1'));
  const significant=remote.filter(f=>{if(!/\.(gs|js|html)$/.test(f))return true;const content=fs.readFileSync(f,'utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/[^\n]*/g,'').trim();return content&&!/^function\s+myFunction\s*\(\s*\)\s*\{\s*\}\s*;?$/.test(content);});
  if(significant.length&&(!managed||remote.some(f=>!localKeys.has(key(f,temp)))))throw Error('Proyek tujuan memiliki kode yang belum dikelola repository ini. Sinkronisasi dihentikan agar kode lama tidak tertimpa.');
+ const previous=JSON.parse(fs.readFileSync(path.join(temp,'appsscript.json'),'utf8')).oauthScopes||[],next=JSON.parse(fs.readFileSync('apps-script/appsscript.json','utf8')).oauthScopes||[];
+ fs.writeFileSync('.admin-scope-review.json',JSON.stringify({newScopes:next.some(scope=>!previous.includes(scope))}));
  console.log('Pemeriksaan proyek tujuan berhasil.');
 }finally{fs.rmSync(temp,{recursive:true,force:true});}
 

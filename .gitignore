@@ -6,3 +6,5 @@ node_modules/
 *.log
 web/
 .wrangler/
+
+.admin-scope-review.json

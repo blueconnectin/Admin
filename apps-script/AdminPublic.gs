@@ -14,7 +14,7 @@ function admPublicDispatch_(p){
  const actions=['publicBootstrap','publicCreateLetter','publicCreateRequest','publicLookupRequest','publicLookupLetter'];if(!actions.includes(p.action))throw Error('INVALID_ACTION');
  const lock=LockService.getScriptLock();lock.waitLock(30000);try{
  admWorkflowSheets_();
- if(p.action==='publicBootstrap')return {publicVersion:1,templates:admRows_('ADM_Template').filter(r=>r.AKTIF===true).map(admPublicTemplate_),letters:admRows_('ADM_SuratTemplate').map(r=>({number:r.NOMOR_SURAT,date:r.TANGGAL_SURAT,template:r.TEMPLATE_NAMA})).reverse().slice(0,100)};
+ if(p.action==='publicBootstrap')return {publicVersion:1,templates:admRows_('ADM_Template').filter(r=>r.AKTIF===true).map(admPublicTemplate_),letters:admRows_('ADM_SuratTemplate').map(r=>({number:r.NOMOR_SURAT,date:r.TANGGAL_SURAT,template:r.TEMPLATE_NAMA})).concat(admBAPublicRegister_()).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.number).localeCompare(String(a.number))).slice(0,100)};
  const accessHash=admAccess_(p),letter=p.action==='publicCreateLetter'||p.action==='publicLookupLetter',table=letter?'ADM_SuratTemplate':'ADM_Pengajuan';
  const rows=admRows_(table);
  if(p.action.startsWith('publicLookup')){const row=rows.find(r=>admAuthEqual_(String(r.AKSES_HASH),accessHash));if(!row)throw Error('KODE_TIDAK_DITEMUKAN');return admPublicReceipt_(row,letter);}
