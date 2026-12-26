@@ -49,4 +49,14 @@
 #public-app .home-grid{grid-template-areas:'letter letter letter status status status' 'wifi wifi wifi rekap rekap rekap'}
 @media(max-width:700px){.ba-signature-grid{grid-template-columns:1fr}.ba-pad canvas{height:170px}#ba-request-form fieldset{padding:14px}.ba-terms ol{padding-left:18px}#public-app .home-grid{grid-template-areas:'letter letter' 'wifi wifi' 'rekap status'}#public-app .home-wifi{display:flex;align-items:center;min-height:105px;gap:18px}.home-wifi .home-action-copy{padding-top:0}.home-wifi .home-action-icon svg{width:40px;height:40px}}
 
+
+/* Align login recovery controls with the form column. */
+.login-form #forgot-password{display:block;width:100%;margin:16px 0 0;padding:10px 14px;text-align:center;font-size:14px;line-height:1.5;color:#365875;border-radius:9px}
+.login-form #forgot-password:hover{background:#f0f5fa}
+.login-form #reset-help{margin:14px 0 0;padding:14px 16px;border:1px solid #dce7ef;border-radius:10px;background:#f5f9fc;text-align:left;overflow-wrap:anywhere}
+.login-form #login-error:empty{display:none}
+.login-form #login-error:not(:empty){margin:12px 0}
+.login-form label{font-size:14px;line-height:1.5}
+.login-form label>input,.login-form label>.password-field{margin-top:6px}
+.login-form #back-public{padding:0;margin:0 0 10px}
 </style>
