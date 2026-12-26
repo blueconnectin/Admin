@@ -3,7 +3,7 @@ function admRABSheet_(){const ss=admBook_();let sh=ss.getSheetByName('ADM_RAB');
 function admRABNumber_(v,max=1000000000000){if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max)throw Error('ANGKA_RAB_TIDAK_VALID');return v;}
 function admRABCalc_(f){
  if(!f||!['PROJEK','PERMIT'].includes(f.kind)||!Array.isArray(f.items)||!f.items.length||f.items.length>100)throw Error('RAB_TIDAK_VALID');
- const data={kind:f.kind};for(const key of ['uploader','project','location','purpose'])data[key]=admWorkflowText_(f[key]||'',key==='purpose'?1000:200,true);data.date=admDate_(f.date);
+ const data={kind:f.kind};for(const key of ['uploader','project','location','purpose'])data[key]=admWorkflowText_(f[key]||'',key==='purpose'?1000:200,true);if(f.applicant!==undefined)data.applicant=admWorkflowText_(f.applicant,200,true);data.date=admDate_(f.date);
  if(f.kind==='PERMIT'){data.homepass=admRABNumber_(f.homepass,10000000);if(!data.homepass)throw Error('HOMEPASS_WAJIB');}
  const round=n=>Math.round(n*100)/100;let income=0,cost=0;
  data.items=f.items.map(x=>{
@@ -24,10 +24,12 @@ function admRABDispatch_(p,who){
    if(typeof p.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(p.requestId))throw Error('REQUEST_ID_TIDAK_VALID');
    const access=admAccess_(p),calc=admRABCalc_(p.fields),fingerprint=admAuthDigest_(JSON.stringify(calc)),old=rows.find(r=>r.ID===p.requestId);
    if(old){if(!admAuthEqual_(old.AKSES_HASH,access)||!admAuthEqual_(old.REQUEST_HASH,fingerprint))throw Error('REQUEST_CONFLICT');return admRABReceipt_(old);}
+   if(!calc.data.applicant)throw Error('PEMOHON_RAB_WAJIB');
    if(calc.data.items.some(x=>!admRABMasterRows_().some(s=>s.active&&s.kind===calc.data.kind&&s.description===x.description&&s.unit===x.unit&&(s.kind==='PERMIT'||s.group===x.group))))throw Error('JASA_RAB_TIDAK_VALID');
    if(calc.data.kind==='PROJEK')for(const x of calc.data.items){const service=admRABMasterRows_().find(s=>s.active&&s.kind==='PROJEK'&&s.group===x.group&&s.description===x.description&&s.unit===x.unit);if(service.poPrice===null)throw Error('HARGA_PO_BELUM_DIATUR');if(service.poPrice!==x.price)throw Error('HARGA_PO_BERUBAH');}
    const today=new Date().toISOString().slice(0,10);if(rows.filter(r=>String(r.DIBUAT_PADA).slice(0,10)===today).length>=200)throw Error('BATAS_HARIAN_TERCAPAI');
    const year=calc.data.date.slice(0,4),sequence=rows.filter(r=>String(r.NOMOR).endsWith('/'+year)).length+1,number=String(sequence).padStart(4,'0')+'/RAB/'+calc.data.kind+'/BCI/'+year,now=new Date().toISOString();
+   const settings=admBASettings_();calc.data.letter={company:settings.company,address:settings.companyAddress,director:settings.director};
    const r={ID:p.requestId,NOMOR:number,JENIS:calc.data.kind,DATA_JSON:JSON.stringify(calc.data),TOTAL_JSON:JSON.stringify(calc.totals),AKSES_HASH:access,REQUEST_HASH:fingerprint,STATUS:'Diajukan',CATATAN:'',DIBUAT_PADA:now,DIUBAH_PADA:now};admWrite_('ADM_RAB',r);return admRABReceipt_({...r,REVISI:1});
   }
   if(p.action==='rabAdminList')return {records:rows.map(admRABReceipt_)};

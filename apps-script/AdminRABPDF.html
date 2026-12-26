@@ -1,0 +1,38 @@
+<script>
+window.admRABPDF=async function(record,applicant){
+ if(!window.jspdf?.jsPDF)throw Error('Pembuat PDF belum tersedia. Muat ulang aplikasi.');
+ const d=record.data,t=record.totals,c=d.letter||{company:'PT Blue Connect Indonesia',address:'',director:''},doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+ const money=n=>'Rp '+new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(n),text=s=>String(s??''),dark=()=>doc.setTextColor(25,47,65);
+ let y=50;const left=22,width=166,bottom=268;
+ function header(){dark();doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(text(c.company),left,20);doc.setFont('helvetica','normal');doc.setFontSize(9);const address=doc.splitTextToSize(text(c.address),width);if(c.address)doc.text(address,left,27);doc.setDrawColor(47,86,114);doc.setLineWidth(.6);doc.line(left,36,left+width,36);}
+ function nextCover(){doc.addPage('a4','portrait');header();y=48;}
+ function para(value,after=5){doc.setFont('helvetica','normal');doc.setFontSize(10.5);for(const line of doc.splitTextToSize(text(value),width)){if(y>bottom){nextCover();}doc.text(line,left,y);y+=5.5;}y+=after;}
+ function row(label,value){const lines=doc.splitTextToSize(text(value),width-43);if(y+lines.length*5.5>bottom)nextCover();doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.text(label,left,y);doc.text(':',left+39,y);doc.text(lines,left+43,y);y+=Math.max(lines.length,1)*5.5+2;}
+ header();doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text('SURAT PERMOHONAN PENGAJUAN RAB',105,47,{align:'center'});y=60;
+ row('Nomor',record.number);row('Lampiran','Rincian RAB '+(record.kind==='PROJEK'?'Projek':'Permit'));row('Perihal','Permohonan persetujuan anggaran');y+=3;
+ para('Kepada Yth.\nDirektur dan Finance\n'+c.company,5);
+ para('Dengan hormat,');
+ para('Saya yang bertanda tangan di bawah ini:');
+ row('Nama pemohon',applicant);row('Proyek / kegiatan',d.project);row('Lokasi',d.location);row('Tanggal pengajuan',new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T00:00:00Z')));
+ para('Mengajukan permohonan persetujuan anggaran untuk '+d.purpose+'. Rincian kebutuhan anggaran tercantum pada lampiran yang merupakan bagian dari surat ini.');
+ row('Total permohonan',money(t.cost));
+ para('Demikian permohonan ini disampaikan untuk ditinjau dan memperoleh persetujuan Direktur serta Finance. Atas perhatian dan persetujuannya, saya ucapkan terima kasih.',7);
+ const nameLines=Math.max(doc.splitTextToSize(applicant,48).length,doc.splitTextToSize(c.director||'',48).length,1);if(y+34+nameLines*4>bottom)nextCover();
+ const signatureY=y,centers=[48,105,162];doc.setFontSize(10);
+ ['Pemohon','Disetujui oleh','Disetujui oleh'].forEach((s,i)=>doc.text(s,centers[i],signatureY,{align:'center'}));
+ doc.text('Direktur',centers[1],signatureY+6,{align:'center'});doc.text('Finance',centers[2],signatureY+6,{align:'center'});
+ const applicantLines=doc.splitTextToSize(applicant,48),directorLines=doc.splitTextToSize(c.director||'Nama: __________________',48);
+ doc.text(applicantLines,centers[0],signatureY+34,{align:'center'});doc.text(directorLines,centers[1],signatureY+34,{align:'center'});doc.text('Nama: __________________',centers[2],signatureY+34,{align:'center'});
+ const project=record.kind==='PROJEK',orientation=project?'landscape':'portrait',pageWidth=project?297:210,pageBottom=project?190:276,x0=14,available=pageWidth-28;
+ const weights=project?[9,70,15,18,27,29,18,27,29]:[9,72,18,20,30,30],sum=weights.reduce((a,b)=>a+b,0),widths=weights.map(w=>w/sum*available);
+ const headings=project?['No','Uraian jasa','Satuan','Vol. PO','Harga PO','Jumlah PO','Vol. biaya','Harga biaya','Jumlah biaya']:['No','Uraian','Volume','Satuan','Harga satuan','Jumlah'];
+ let ay=0;
+ function annex(){doc.addPage('a4',orientation);dark();doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('LAMPIRAN RINCIAN RAB '+record.kind,x0,17);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(doc.splitTextToSize(record.number+' | '+d.project,available),x0,24);ay=36;tableRow(headings,true);}
+ function tableRow(values,heading=false){doc.setFontSize(8);doc.setFont('helvetica',heading?'bold':'normal');const lines=values.map((v,i)=>doc.splitTextToSize(text(v),widths[i]-4)),height=Math.max(...lines.map(l=>l.length))*4+5;if(ay+height>pageBottom&&!heading)annex();let x=x0;if(heading){doc.setFillColor(225,235,243);doc.rect(x0,ay,available,height,'F');}doc.setDrawColor(170,187,200);doc.setLineWidth(.2);for(let i=0;i<values.length;i++){doc.rect(x,ay,widths[i],height);doc.text(lines[i],x+2,ay+5);x+=widths[i];}ay+=height;}
+ annex();d.items.forEach((r,i)=>tableRow(project?[i+1,(r.group?r.group+'\n':'')+r.description,r.unit,r.qty,money(r.price),money(r.total),r.costQty,money(r.costPrice),money(r.cost)]:[i+1,r.description,r.qty,r.unit,money(r.price),money(r.total)]));
+ function annexLine(s){if(ay+9>pageBottom)annex();ay+=7;doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(s,x0,ay);}
+ if(project){annexLine('Total pendapatan PO: '+money(t.income));annexLine('Total biaya / anggaran yang diajukan: '+money(t.cost));annexLine('Estimasi margin: '+money(t.margin));}else{annexLine('Total anggaran: '+money(t.cost));annexLine('Jumlah homepass: '+d.homepass);annexLine('Biaya per homepass: '+money(t.perHomepass));}
+ const pages=doc.getNumberOfPages();for(let n=1;n<=pages;n++){doc.setPage(n);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(78,94,107);const h=doc.internal.pageSize.getHeight(),w=doc.internal.pageSize.getWidth();doc.text('Halaman '+n+' / '+pages,w-15,h-10,{align:'right'});doc.text('Dokumen permohonan - persetujuan memerlukan tanda tangan Direktur dan Finance.',15,h-10);}
+ return doc.output('blob');
+};
+</script>
