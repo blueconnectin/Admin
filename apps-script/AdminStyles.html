@@ -124,4 +124,15 @@
 #ba-request-form .ba-consent{background:#e1ecf5;border:1px solid #a0b8ca;padding:14px;border-radius:9px;color:#203f58}
 #ba-request-form input[type=checkbox]{min-height:18px;accent-color:#245b80}
 @media(max-width:700px){:is(#ba-request-form,#rab-form) fieldset{padding:16px}:is(#ba-request-form,#rab-form) legend{font-size:14px}#rab-totals strong{font-size:17px}}
+
+#ba-request-form .ba-kind-options{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+#ba-request-form .ba-kind-option{display:flex;align-items:flex-start;gap:12px;padding:20px;margin:0;border:2px solid #8ca6ba;border-radius:12px;background:#fff;cursor:pointer}
+#ba-request-form .ba-kind-option:has(input:checked){border-color:#235c84;background:#dfedf8;box-shadow:0 0 0 1px #235c84}
+#ba-request-form .ba-kind-option:has(input:focus-visible){outline:3px solid #a8cce5;outline-offset:3px}
+#ba-request-form .ba-kind-option input{appearance:auto;flex:0 0 20px;width:20px;height:20px;min-height:20px;margin:4px 0 0;padding:0;accent-color:#245b80}
+#ba-request-form .ba-kind-option strong{display:block;color:#173f5e;font-size:20px;font-weight:750}
+#ba-request-form .ba-kind-option small{display:block;font-size:14px;line-height:1.6;color:#294d69;font-weight:450;margin-top:6px}
+#ba-request-form .ba-kind-option em{display:block;font-size:12px;line-height:1.6;color:#415b70;font-weight:450;font-style:normal;margin-top:10px}
+#ba-kind-description{margin:16px 0 0;font-size:13px;font-weight:600;color:#244e6d}
+@media(max-width:700px){#ba-request-form .ba-kind-options{grid-template-columns:1fr}#ba-request-form .ba-kind-option{padding:17px}}
 </style>
