@@ -59,4 +59,38 @@
 .login-form label{font-size:14px;line-height:1.5}
 .login-form label>input,.login-form label>.password-field{margin-top:6px}
 .login-form #back-public{padding:0;margin:0 0 10px}
+
+/* Approved public dashboard */
+.approved-hero{text-align:center;padding:24px 0 32px}
+.approved-hero h1{font-size:36px;margin:0 0 10px}
+.approved-hero p{margin:0}
+.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:22px}
+.service-card{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:28px 22px 22px;margin:0;border-radius:17px}
+.service-icon{width:92px;height:92px;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(145deg,#e7f3fc,#d8ecfa);border-radius:23px;color:#36759f;margin-bottom:22px}
+.service-icon svg{width:52px;height:52px}
+.service-card h2{font-size:23px;line-height:1.3;margin:0 0 12px}
+.service-card p{font-size:15px;line-height:1.6;margin:0 0 24px;flex:1}
+.service-card>.primary{width:100%;min-height:46px;border-radius:9px}
+.approved-status{padding:24px;margin-bottom:22px}
+.approved-status-title{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px}
+.approved-status-title>svg{width:34px;height:34px;flex-shrink:0;color:#36759f}
+.approved-status-title h2{margin:0 0 5px;font-size:23px}
+.approved-status-title p{margin:0;line-height:1.5}
+.approved-status #home-status-form{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:14px;margin:0}
+.approved-status input,.approved-status button{min-height:46px}
+.approved-status .status-help{font-size:13px;margin:10px 0 0;line-height:1.5}
+.home-register-heading{align-items:center}
+@media(max-width:760px){
+ .approved-hero{padding:22px 0 26px}
+ .approved-hero h1{font-size:28px}
+ .service-grid{grid-template-columns:1fr;gap:16px}
+ .service-card{padding:24px;min-height:0}
+ .service-icon{width:72px;height:72px;border-radius:19px;margin-bottom:16px}
+ .service-icon svg{width:42px;height:42px}
+ .service-card h2{font-size:22px}
+ .service-card p{margin-bottom:20px}
+ .approved-status{padding:22px}
+ .approved-status-title h2{font-size:21px}
+ .approved-status #home-status-form{grid-template-columns:1fr}
+}
 </style>
