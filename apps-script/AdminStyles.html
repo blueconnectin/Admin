@@ -174,4 +174,90 @@
 #public-app .home-register .home-all:hover{background:#dbeaf5;border-color:#527e9e}
 #public-app .home-register .home-all:focus-visible{outline:3px solid #8cb7d5;outline-offset:2px}
 @media(max-width:700px){#public-app .home-register .home-all{font-size:13px;padding:12px 14px}}
+
+/* Administration workspace */
+#admin-app{color:#19364e;background:#f1f5f9;min-height:100svh}
+#admin-app .top{border-bottom:1px solid #d7e3ed;box-shadow:0 2px 10px #21445f06}
+#admin-app .avatar{width:42px;height:42px;border:1px solid #bad0df;background:#e5eff7;color:#214f70;font-size:13px;font-weight:750}
+.profile-menu{position:absolute;right:24px;top:calc(100% + 9px);width:330px;max-width:calc(100vw - 28px);padding:18px;background:#fff;border:1px solid #cedde8;border-radius:16px;box-shadow:0 15px 45px #173b5829;z-index:30}
+.profile-summary{display:flex;align-items:flex-start;gap:12px;padding-bottom:16px;border-bottom:1px solid #e1e9f0}
+.profile-initials{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:13px;background:#e3edf6;color:#234f70;font-size:16px;font-weight:750}
+.profile-summary>div{min-width:0}.profile-summary strong{display:block;font-size:15px;color:#173e5b}.profile-summary p{font-size:12px;overflow-wrap:anywhere;line-height:1.6;margin:4px 0 8px}
+.profile-actions{display:grid;gap:6px;padding-top:12px}
+.profile-actions button{border:0;border-radius:9px;text-align:left;padding:12px;background:#fff;color:#244b68;font-size:14px;font-weight:600;min-height:44px}
+.profile-actions button:hover{background:#eef4f9}.profile-actions .danger-action{color:#a32d40;border-top:1px solid #e8edf2;margin-top:5px}
+#profile-error{font-size:12px;color:#a32d40;line-height:1.5}#profile-error:empty{display:none}
+#admin-app main{padding-top:32px}
+#admin-app .heading{margin-bottom:26px;align-items:center}
+#admin-app .heading h1{font-size:30px;letter-spacing:-.6px;color:#173e5b}
+#admin-app .panel,#admin-app .stat{border-color:#d7e3ed;box-shadow:0 3px 12px #234b6905;border-radius:15px}
+#admin-app .panel h2{color:#214966;font-size:19px}
+#admin-app .row{border-bottom-color:#e2eaf1;padding:16px 0;gap:14px}
+#admin-app .row button{font-size:13px;min-height:38px;border-color:#b5cada;color:#285473}
+#admin-app .primary{background:#285c80;color:white;border:1px solid #214e6c;min-height:44px;border-radius:9px}
+#admin-app input,#admin-app select{min-height:44px;border-color:#9bb3c6;color:#203e56;border-radius:8px}
+#admin-app .toolbar{gap:12px;flex-wrap:wrap}
+#admin-app .empty{border:1px dashed #d2e0eb;background:#f7fafc;border-radius:11px;font-size:14px}
+#admin-app .admin-section-intro{margin:0 0 20px;font-size:14px;line-height:1.7}
+.admin-master-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:26px}
+#admin-app .admin-master-card{display:flex;align-items:center;gap:15px;padding:20px;text-align:left;background:#fff;border:1px solid #ccdde9;border-radius:14px;min-height:106px;min-width:0;box-shadow:0 2px 7px #244b6705}
+#admin-app .admin-master-card:hover{background:#f7fbfe;border-color:#729ab8}
+.admin-master-icon{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;background:#e5eff7;border-radius:12px;color:#2a628a}.admin-master-icon svg{width:25px;height:25px}
+.admin-master-card>span:nth-child(2){min-width:0}.admin-master-card strong{display:block;font-size:15px;color:#1c4563;font-weight:700}.admin-master-card small{display:block;font-size:12px;line-height:1.6;color:#536e83;margin-top:6px}.admin-card-arrow{margin-left:auto;color:#6b8ba3;font-size:25px}
+#admin-app .account-list{grid-column:1/-1;min-width:0}
+#admin-app .account-list .row{align-items:flex-start;display:flex;justify-content:space-between;flex-wrap:wrap;padding:17px;background:#f5f9fc;border:1px solid #dce7ef;border-radius:11px;margin-bottom:12px}
+#admin-app .account-list .row>div{min-width:0}.account-list p{overflow-wrap:anywhere}.account-list .row>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+#editor{width:min(94vw,760px);padding:26px;max-height:90svh;overflow:auto;color:#193a54;background:#fff}
+#editor::backdrop,#workflow-dialog::backdrop{background:#16375170;backdrop-filter:blur(3px)}
+#editor .dialog-heading{margin-bottom:24px;border-bottom:1px solid #dce7ef;padding-bottom:16px}
+#editor .dialog-heading h2{font-size:21px;margin:0;color:#204c6c}
+#editor .dialog-heading button{border:1px solid #d0deea;border-radius:9px;width:36px;height:36px;font-size:22px}
+#fields{gap:20px}#fields label{font-weight:600;line-height:1.6;color:#35566f}
+#fields input,#fields select{border-color:#90abc0;min-height:44px}
+#editor #save{min-height:46px;background:#285c80;color:#fff;font-weight:650}
+#workflow-dialog{width:min(96vw,1140px);max-height:92svh;padding:26px;color:#193a54;background:#f8fbfd}
+#workflow-dialog>.dialog-heading{gap:16px;align-items:center;margin-bottom:22px}
+#workflow-dialog>.dialog-heading h2{font-size:23px;margin:0;color:#1b4563}
+#workflow-dialog>.dialog-heading button{font-size:13px;border:1px solid #b1c8d9;background:white;border-radius:9px;padding:10px 16px;min-height:40px}
+#workflow-dialog .workflow-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:9px;border:1px solid #d4e2ed;border-radius:12px;background:#eaf1f7;overflow:visible}
+#workflow-dialog .workflow-tabs button{min-height:44px;border-radius:8px;border:1px solid transparent;background:transparent;color:#3e5c73;font-size:13px;font-weight:600;padding:9px}
+#workflow-dialog .workflow-tabs button.active{background:#285c80;color:white;border-color:#224e6c;box-shadow:0 2px 6px #244c6714}
+#workflow-content{padding-top:24px;min-width:0}
+#workflow-content>h2{font-size:21px;color:#1c4766}
+#workflow-content>p{line-height:1.7}
+#workflow-content form{padding:20px;border:1px solid #d6e3ed;border-radius:12px;background:#fff;margin-top:18px}
+#workflow-content form label{font-size:13px;font-weight:600;line-height:1.6;color:#35566f}
+#workflow-content input,#workflow-content select,#workflow-content textarea{border-color:#91abc0;min-height:44px;background:#fff}
+#workflow-content .primary{background:#285c80;color:white;font-weight:650;min-height:44px}
+#workflow-content .panel{margin-top:22px;border:1px solid #d5e2ed;box-shadow:none}
+#workflow-content .row{border:1px solid #dce7ef;border-radius:11px;background:white;margin-bottom:10px;padding:17px;gap:14px;flex-wrap:wrap}
+#workflow-content .row p{line-height:1.7}
+#workflow-content .row button{border-color:#a4bed1;color:#285777;font-weight:600;min-height:40px}
+#workflow-content .table-wrap{display:block;width:100%;overflow-x:auto}
+#workflow-content .table-wrap table{min-width:650px}
+#workflow-content :is(#service-preview,#odp-preview){max-height:280px;overflow:auto}
+#workflow-content :is(#service-feedback,#odp-feedback):not(:empty){padding:12px;border:1px solid #b8cfdf;border-radius:8px;background:#edf5fb;color:#284e6b;line-height:1.6}
+@media(max-width:760px){
+ .profile-menu{right:14px;width:330px}
+ #admin-app main{padding:24px 16px 110px}
+ #admin-app .heading h1{font-size:26px}
+ #admin-app .admin-master-grid{grid-template-columns:1fr;gap:12px}
+ #admin-app .admin-master-card{padding:17px;min-height:98px}
+ #admin-app .admin-master-card strong{font-size:15px}
+ #admin-app .admin-master-card small{font-size:12px}
+ #admin-app .bottom a{padding:8px;min-width:65px;color:#536c80}
+ #admin-app .bottom a.active{color:#245778}
+ #editor{padding:20px;width:calc(100vw - 24px)}
+ #workflow-dialog{width:calc(100vw - 16px);padding:18px;max-height:94svh;border-radius:15px}
+ #workflow-dialog>.dialog-heading h2{font-size:19px}
+ #workflow-dialog .workflow-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px}
+ #workflow-dialog .workflow-tabs button{font-size:12px;line-height:1.4;padding:8px;min-height:42px}
+ #workflow-content{padding-top:22px}
+ #workflow-content form{padding:16px}
+ #workflow-content .row{padding:14px}
+ #workflow-content .row button{width:100%}
+ #workflow-content .public-fields{grid-template-columns:1fr}
+ #admin-app .account-list .row>div:last-child{width:100%}
+ #admin-app .account-list .row button{flex:1;min-height:42px;margin:0}
+}
 </style>
