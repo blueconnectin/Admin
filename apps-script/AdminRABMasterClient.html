@@ -1,0 +1,38 @@
+<script>
+window.admRABMaster=(()=>{
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function parse(book){
+  let out=[];
+  for(const name of book.SheetNames){
+   const rows=XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,raw:false,defval:'',blankrows:false,range:{s:{r:0,c:0},e:XLSX.utils.decode_range(book.Sheets[name]['!ref']||'A1').e}}),header=rows[0]?.map(s=>String(s).trim().toUpperCase())||[];
+   if(['JENIS','KELOMPOK','URAIAN','SATUAN'].every(k=>header.includes(k))){for(const r of rows.slice(1))out.push({kind:String(r[header.indexOf('JENIS')]).trim().toUpperCase(),group:String(r[header.indexOf('KELOMPOK')]||'').trim(),description:String(r[header.indexOf('URAIAN')]||'').trim(),unit:String(r[header.indexOf('SATUAN')]||'').trim()});}
+   else if(/RAB.*(PROJECT|PROJEK)/i.test(name)){
+    let group='Feeder';
+    for(const row of rows){const label=String(row[2]||'').trim();if(/^distrib/i.test(label))group='Distribusi';if(/^add\s*on/i.test(label))group='Add-on';if(/^\d+(\.0)?$/.test(String(row[1]))&&label&&row[3])out.push({kind:'PROJEK',group,description:label,unit:String(row[3]).trim()});}
+   }else if(/RAB.*PERMIT/i.test(name)){
+    let started=false;
+    for(const row of rows){if(String(row[1]).trim().toUpperCase()==='URAIAN'){started=true;continue;}if(!started)continue;if(/^jumlah$/i.test(String(row[1]).trim()))break;if(row[1]&&row[3])out.push({kind:'PERMIT',group:'',description:String(row[1]).trim(),unit:String(row[3]).trim()});}
+   }
+  }
+  if(!out.length||out.length>100)throw Error('Tidak ditemukan daftar jasa, atau lebih dari 100 baris. Gunakan contoh CSV.');
+  out.forEach((x,i)=>{if(!['PROJEK','PERMIT'].includes(x.kind)||x.kind==='PROJEK'&&!['Feeder','Distribusi','Add-on'].includes(x.group)||!x.description||x.description.length>300||!x.unit||x.unit.length>40||/^[=+@-]/.test(x.description)||/^[=+@-]/.test(x.unit))throw Error('Periksa jenis, kelompok, uraian dan satuan pada baris '+(i+2));if(x.kind==='PERMIT')x.group='';});
+  return out;
+ }
+ async function mount(host,api){
+  let records=[],preview=[],editing=null,busy=false,version=0;
+  host.innerHTML='<h2>Master Jasa RAB</h2><p>Atur pilihan uraian dan satuan untuk formulir RAB. Perubahan berlaku untuk pengajuan baru.</p><form id="service-form"><div class="public-fields"><label>Jenis RAB<select name="kind"><option value="PROJEK">Projek</option><option value="PERMIT">Permit</option></select></label><label>Kelompok<select name="group"><option>Feeder</option><option>Distribusi</option><option>Add-on</option></select></label><label>Uraian jasa<input name="description" required maxlength="300"></label><label>Satuan<input name="unit" required maxlength="40"></label><label>Status<select name="active"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></label></div><button class="primary">Tambah Jasa</button><button type="button" id="service-cancel" hidden>Batal ubah</button></form><section class="panel"><h3>Impor daftar jasa</h3><p>Gunakan file RAB Excel yang sudah tersedia atau contoh CSV. Hanya nama jasa, kelompok dan satuan yang diambil. Maksimal 100 jasa, ukuran file 2 MB.</p><button type="button" id="service-template">Unduh contoh CSV</button><label>Excel / CSV<input type="file" id="service-file" accept=".xlsx,.csv"></label><div id="service-preview"></div><button type="button" id="service-import" class="primary" disabled>Impor Jasa</button></section><p id="service-feedback" role="status"></p><label>Cari jasa<input type="search" id="service-search"></label><div id="service-list"></div>';
+  const form=host.querySelector('form'),feedback=host.querySelector('#service-feedback'),file=host.querySelector('#service-file'),button=host.querySelector('#service-import');
+  form.elements.active.closest('label').hidden=true;function kind(){form.elements.group.disabled=form.elements.kind.value==='PERMIT';}form.elements.kind.onchange=kind;
+  function clear(){form.elements.active.closest('label').hidden=true;editing=null;form.reset();kind();form.querySelector('button').textContent='Tambah Jasa';host.querySelector('#service-cancel').hidden=true;}host.querySelector('#service-cancel').onclick=clear;
+  function render(){const q=host.querySelector('#service-search').value.toLowerCase(),shown=records.filter(x=>(x.kind+' '+x.group+' '+x.description+' '+x.unit).toLowerCase().includes(q));host.querySelector('#service-list').innerHTML=shown.slice(0,100).map(x=>'<div class="row"><div><strong>'+esc(x.description)+'</strong><p>'+esc(x.kind+' · '+x.group+' · '+x.unit)+' · '+(x.active?'Aktif':'Nonaktif')+'</p></div><button type="button" data-service="'+esc(x.id)+'">Ubah</button></div>').join('')+(shown.length>100?'<p>Gunakan pencarian untuk mempersempit hasil.</p>':'');host.querySelectorAll('[data-service]').forEach(b=>b.onclick=()=>{if(busy)return;editing=records.find(x=>x.id===b.dataset.service);for(const k of ['kind','group','description','unit','active'])form.elements[k].value=String(editing[k]);kind();form.elements.active.closest('label').hidden=false;form.querySelector('button').textContent='Simpan Perubahan';host.querySelector('#service-cancel').hidden=false;form.scrollIntoView({block:'start'});});}
+  async function load(){records=(await api('rabServicesList')).records;render();}
+  host.querySelector('#service-search').oninput=render;
+  form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;form.querySelector('button').disabled=true;try{const record=Object.fromEntries(new FormData(form));record.group=record.kind==='PERMIT'?'':record.group;record.active=record.active==='true';const r=editing?await api('rabServiceSave',{id:editing.id,revision:editing.revision,record}):await api('rabServicesImport',{records:[record]});feedback.textContent=editing?'Perubahan disimpan.':r.added?'Jasa ditambahkan.':'Jasa sudah tersedia.';clear();await load();}catch(e){feedback.textContent=e.message;}finally{busy=false;form.querySelector('button').disabled=false;}};
+  host.querySelector('#service-template').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFFJENIS,KELOMPOK,URAIAN,SATUAN\r\nPROJEK,Feeder,Contoh jasa,m\r\n'],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='Contoh-Master-Jasa-RAB.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  file.onchange=async()=>{const stamp=++version;preview=[];button.disabled=true;host.querySelector('#service-preview').textContent='';try{const f=file.files[0];if(!f)return;if(f.size>2097152||!/\.(xlsx|csv)$/i.test(f.name))throw Error('Gunakan Excel .xlsx / CSV maksimal 2 MB.');const parsed=parse(XLSX.read(await f.arrayBuffer(),{type:'array',sheetRows:1100}));if(stamp!==version)return;preview=parsed;host.querySelector('#service-preview').innerHTML='<p>'+preview.length+' jasa siap diperiksa. Duplikat akan dilewati.</p>'+preview.slice(0,10).map(x=>'<p>'+esc(x.kind+' · '+x.group+' · '+x.description+' ('+x.unit+')')+'</p>').join('');button.disabled=false;}catch(e){feedback.textContent=e.message;}};
+  button.onclick=async()=>{if(busy||!preview.length)return;busy=true;button.disabled=true;file.disabled=true;try{const r=await api('rabServicesImport',{records:preview});feedback.textContent=r.added+' jasa ditambahkan, '+r.skipped+' duplikat dilewati.';preview=[];file.value='';host.querySelector('#service-preview').textContent='';await load();}catch(e){feedback.textContent=e.message;button.disabled=false;}finally{busy=false;file.disabled=false;}};
+  try{await load();}catch(e){feedback.textContent=e.message;}
+ }
+ return {mount,parse};
+})();
+</script>

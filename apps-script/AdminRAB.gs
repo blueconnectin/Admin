@@ -24,6 +24,7 @@ function admRABDispatch_(p,who){
    if(typeof p.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(p.requestId))throw Error('REQUEST_ID_TIDAK_VALID');
    const access=admAccess_(p),calc=admRABCalc_(p.fields),fingerprint=admAuthDigest_(JSON.stringify(calc)),old=rows.find(r=>r.ID===p.requestId);
    if(old){if(!admAuthEqual_(old.AKSES_HASH,access)||!admAuthEqual_(old.REQUEST_HASH,fingerprint))throw Error('REQUEST_CONFLICT');return admRABReceipt_(old);}
+   if(calc.data.items.some(x=>!admRABMasterRows_().some(s=>s.active&&s.kind===calc.data.kind&&s.description===x.description&&s.unit===x.unit&&(s.kind==='PERMIT'||s.group===x.group))))throw Error('JASA_RAB_TIDAK_VALID');
    const today=new Date().toISOString().slice(0,10);if(rows.filter(r=>String(r.DIBUAT_PADA).slice(0,10)===today).length>=200)throw Error('BATAS_HARIAN_TERCAPAI');
    const year=calc.data.date.slice(0,4),sequence=rows.filter(r=>String(r.NOMOR).endsWith('/'+year)).length+1,number=String(sequence).padStart(4,'0')+'/RAB/'+calc.data.kind+'/BCI/'+year,now=new Date().toISOString();
    const r={ID:p.requestId,NOMOR:number,JENIS:calc.data.kind,DATA_JSON:JSON.stringify(calc.data),TOTAL_JSON:JSON.stringify(calc.totals),AKSES_HASH:access,REQUEST_HASH:fingerprint,STATUS:'Diajukan',CATATAN:'',DIBUAT_PADA:now,DIUBAH_PADA:now};admWrite_('ADM_RAB',r);return admRABReceipt_({...r,REVISI:1});
