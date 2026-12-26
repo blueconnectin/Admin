@@ -25,7 +25,7 @@ function admBADispatch_(p){if(p.action==='publicBAConfig')return admBAConfig_();
  if(p.action==='publicBAStart'){
   if(typeof p.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(p.requestId))throw Error('REQUEST_ID_TIDAK_VALID');const accessHash=admAccess_(p),fields=admBAFields_(p);const signatures={permit:admBASignature_(p.signatures?.permit,true),rt:admBASignature_(p.signatures?.rt,fields.kind==='WIFI_FASUM')};const input=JSON.stringify({fields,signatures,consent:true}),hash=admAuthDigest_(input);const rows=admRows_('ADM_BA'),old=rows.find(r=>r.ID===p.requestId);
   if(old){if(!admAuthEqual_(old.AKSES_HASH,accessHash)||!admAuthEqual_(old.REQUEST_HASH,hash))throw Error('REQUEST_CONFLICT');return admBAReceipt_(old);}
-  if(!fields.hasKtp)throw Error('FOTO_KTP_WAJIB');
+  if(!fields.hasKtp)throw Error('FOTO_KTP_WAJIB');if(fields.kind==='WIFI_FASUM'&&!fields.hasOdp)throw Error('FOTO_LOKASI_FASUM_WAJIB');
   if(fields.odpNumber&&!admODPRows_().some(r=>r.active&&r.number===fields.odpNumber))throw Error('ODP_TIDAK_TERDAFTAR');
   if(!admBAConfig_().storageReady)throw Error('BA_DRIVE_BELUM_SIAP');const settings=admBASettings_();if(!settings.headRegion)throw Error('HEAD_REGION_BELUM_DIATUR');
   const now=new Date().toISOString(),today=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyy-MM-dd');const limit=Number(PropertiesService.getScriptProperties().getProperty('ADM_PUBLIC_DAILY_LIMIT'))||200;if(rows.filter(r=>Utilities.formatDate(new Date(r.DIBUAT_PADA),'Asia/Jakarta','yyyy-MM-dd')===today).length>=limit)throw Error('BATAS_HARIAN_TERCAPAI');
