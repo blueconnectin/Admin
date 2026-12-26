@@ -50,6 +50,21 @@ function admAuthDispatch_(p){
    const all=sh.sessions.getDataRange().getValues();for(let i=all.length-1;i>=1;i--)if(Number(all[i][3])<=now)sh.sessions.deleteRow(i+1);
    admAuthAudit_(u[0],'LOGIN_HR',u[0]);return {user:admAuthPublic_(u),sessionToken:token};
   }
+  if(action==='authResetPassword'){
+   const email=admAuthEmail_(x.email),key='ADM_RESET_'+admAuthDigest_(email),props=PropertiesService.getScriptProperties(),cache=CacheService.getScriptCache(),attemptKey='adm-reset-'+admAuthDigest_(email),attempts=Number(cache.get(attemptKey)||0);
+   if(attempts>=10)throw Error('TOO_MANY_ATTEMPTS');
+   cache.put(attemptKey,String(attempts+1),900);
+   let recovery;try{recovery=JSON.parse(props.getProperty(key)||'null');}catch(_){}
+   const user=rows.find(r=>r[1]===email);
+   if(!recovery||recovery.expires<now||!user||!admAuthPublic_(user).active||typeof x.code!=='string'||!admAuthEqual_(recovery.hash,admAuthDigest_('reset:'+x.code.trim())))throw Error('RESET_CODE_INVALID');
+   if(!/^[a-f0-9]{64}$/.test(String(x.salt||'')))throw Error('INVALID_PASSWORD_PROOF');
+   const verifier=admAuthDigest_('password:'+admAuthProof_(x.proof));
+   props.deleteProperty(key);
+   user[5]=x.salt;user[6]=verifier;user[7]=Number(user[7])+1;user[8]=0;user[9]=0;user[11]=new Date();
+   sh.users.getRange(rows.indexOf(user)+2,6,1,7).setValues([user.slice(5,12)]);
+   cache.remove('adm-login-'+admAuthDigest_(email));cache.remove(attemptKey);
+   admAuthAudit_(user[0],'RECOVER_ADM_PASSWORD',user[0]);return {updated:true};
+  }
   const who=admAuthSession_(p.sessionToken);
   if(action==='authMe')return {user:who};
   if(action==='authLogout'){
@@ -85,3 +100,14 @@ function prepareAdminSetup(){
  }finally{lock.releaseLock();}
 }
 
+
+/** Run only by the project owner in the Apps Script editor. */
+function prepareAdminPasswordReset(){
+ admOwner_();const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  const users=admAuthSheets_().users.getDataRange().getValues().slice(1).filter(r=>r[3]==='ADMIN'&&admAuthPublic_(r).active);
+  if(!users.length)throw Error('ACCOUNT_NOT_FOUND');
+  const props=PropertiesService.getScriptProperties();
+  users.forEach(u=>{const code=admAuthRandom_();props.setProperty('ADM_RESET_'+admAuthDigest_(u[1]),JSON.stringify({hash:admAuthDigest_('reset:'+code),expires:Date.now()+900000}));console.log('Reset password '+u[1]+' — kode sekali pakai (15 menit): '+code);});
+ }finally{lock.releaseLock();}
+}

@@ -1,5 +1,5 @@
 const COOKIE='__Host-admin_session';
-const PUBLIC=new Set(['authConfig','authChallenge','authLogin','authSetup','publicBootstrap','publicCreateLetter','publicCreateRequest','publicLookupRequest','publicLookupLetter','publicBAConfig','publicBAStart','publicBAUpload','publicBAFinalize','publicBARead','publicBAFile']);
+const PUBLIC=new Set(['authConfig','authChallenge','authLogin','authSetup','authResetPassword','publicBootstrap','publicCreateLetter','publicCreateRequest','publicLookupRequest','publicLookupLetter','publicBAConfig','publicBAStart','publicBAUpload','publicBAFinalize','publicBARead','publicBAFile']);
 const AUTH_ACTIONS=new Set([...PUBLIC,'authMe','authLogout','authUsers','authCreateUser','authPassword','authSetActive']);
 const encoder=new TextEncoder();
 const json=(value,status=200,cookie)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(cookie?{'Set-Cookie':cookie}:{})}});
@@ -35,8 +35,8 @@ export async function handleAdmin({request,env},fetchUpstream=fetch){
   if(action==='authLogin'){
    const email=String(body.record?.email||'').trim().toLowerCase();const challenge=await bridge({action:'authChallenge',record:{email}});
    payload.record={email,proof:await adminPassword(body.record?.password,challenge.salt)};
-  }else if(['authSetup','authCreateUser','authPassword'].includes(action)){
-   if(action!=='authSetup')await bridge({action:'authUsers',sessionToken});
+  }else if(['authSetup','authResetPassword','authCreateUser','authPassword'].includes(action)){
+   if(!['authSetup','authResetPassword'].includes(action))await bridge({action:'authUsers',sessionToken});
    const r=body.record||{},salt=randomSalt();payload.record={id:r.id,email:r.email,name:r.name,role:r.role,code:r.code,salt,proof:await adminPassword(r.password,salt)};
   }else if(action==='authChallenge'){return json({error:'INVALID_ACTION'},400);
   }else {const {idToken,sessionToken:ignored,actor,uid,admin,...safe}=body;payload={...safe,...payload};}
