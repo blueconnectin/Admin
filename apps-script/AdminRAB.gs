@@ -27,8 +27,12 @@ function admRABDispatch_(p,who){
    if(!calc.data.applicant)throw Error('PEMOHON_RAB_WAJIB');
    if(calc.data.items.some(x=>!admRABMasterRows_().some(s=>s.active&&s.kind===calc.data.kind&&s.description===x.description&&s.unit===x.unit&&(s.kind==='PERMIT'||s.group===x.group))))throw Error('JASA_RAB_TIDAK_VALID');
    if(calc.data.kind==='PROJEK')for(const x of calc.data.items){const service=admRABMasterRows_().find(s=>s.active&&s.kind==='PROJEK'&&s.group===x.group&&s.description===x.description&&s.unit===x.unit);if(service.poPrice===null)throw Error('HARGA_PO_BELUM_DIATUR');if(service.poPrice!==x.price)throw Error('HARGA_PO_BERUBAH');}
-   const today=new Date().toISOString().slice(0,10);if(rows.filter(r=>String(r.DIBUAT_PADA).slice(0,10)===today).length>=200)throw Error('BATAS_HARIAN_TERCAPAI');
-   const year=calc.data.date.slice(0,4),sequence=rows.filter(r=>String(r.NOMOR).endsWith('/'+year)).length+1,number=String(sequence).padStart(4,'0')+'/RAB/'+calc.data.kind+'/BCI/'+year,now=new Date().toISOString();
+   const today=admJakartaDay_(new Date());if(rows.filter(r=>admJakartaDay_(r.DIBUAT_PADA)===today).length>=admPublicDailyLimit_())throw Error('BATAS_HARIAN_TERCAPAI');
+   const year=calc.data.date.slice(0,4),sameYear=rows.filter(r=>String(r.NOMOR).endsWith('/'+year));
+   let sequence=sameYear.length;
+   for(const r of sameYear){const match=String(r.NOMOR).match(/^(\d+)\/RAB\/(?:PROJEK|PERMIT)\/BCI\/\d{4}$/);if(match){const n=Number(match[1]);if(!Number.isSafeInteger(n)||n<1)throw Error('NOMOR_RAB_TIDAK_VALID');sequence=Math.max(sequence,n);}}
+   if(!Number.isSafeInteger(sequence+1))throw Error('NOMOR_RAB_TIDAK_VALID');sequence++;
+   const number=String(sequence).padStart(4,'0')+'/RAB/'+calc.data.kind+'/BCI/'+year,now=new Date().toISOString();
    const settings=admBASettings_();calc.data.letter={company:settings.company,address:settings.companyAddress,director:settings.director};
    const r={ID:p.requestId,NOMOR:number,JENIS:calc.data.kind,DATA_JSON:JSON.stringify({registryOnly:true,kind:calc.data.kind,project:calc.data.project,uploader:calc.data.uploader,applicant:calc.data.applicant,date:calc.data.date,letter:calc.data.letter}),TOTAL_JSON:'{}',AKSES_HASH:access,REQUEST_HASH:fingerprint,STATUS:'Dokumen dibuat',CATATAN:'',DIBUAT_PADA:now,DIUBAH_PADA:now};admWrite_('ADM_RAB',r);return {...admRABReceipt_({...r,REVISI:1}),registryOnly:true,data:calc.data,totals:calc.totals};
   }
