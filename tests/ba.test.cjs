@@ -16,3 +16,14 @@ test('Drive save that succeeds before sheet acknowledgement does not duplicate a
 test('new BA requires a selected KTP photo and cannot bypass by sending a false flag',()=>{for(const kind of ['WIFI_FASUM','ODP_TEMPEL']){const f=setup(),p=payload(kind);p.fields.hasKtp=false;assert.throws(()=>f.pub(p),/FOTO_KTP_WAJIB/);assert.equal(f.c.admRows_('ADM_BA').length,0);}});
 
 test('new WiFi Fasum requires a location photo while ODP retains optional location photo',()=>{const f=setup(),p=payload();p.fields.hasOdp=false;assert.throws(()=>f.pub(p),/FOTO_LOKASI_FASUM_WAJIB/);assert(f.pub(payload('ODP_TEMPEL')).id);});
+
+test('issued BA is searchable without private data and duplicates cannot be submitted again',()=>{
+ const f=setup(),p=payload();f.pub(p);finish(f,p);
+ const check=f.pub({action:'publicBACheck',query:p.fields.facilityName});assert.equal(check.records.length,1);
+ const visible=JSON.stringify(check);assert(!visible.includes(p.fields.nik));assert(!visible.includes(p.fields.name));assert(!visible.includes(p.accessCode));
+ assert.throws(()=>f.pub({...payload(),requestId:id(),accessCode:code()}),/PENGAJUAN_SUDAH_ADA/);
+ const different=payload();different.fields.facilityAddress='Another location';assert(f.pub(different).id);
+ const first=payload('ODP_TEMPEL'),second=payload('ODP_TEMPEL');f.pub(first);f.pub(second);finish(f,first);
+ assert.throws(()=>finish(f,second),/PENGAJUAN_SUDAH_ADA/);
+ assert.equal(f.pub({action:'publicBACheck',query:first.fields.odpNumber}).records.filter(r=>r.kind==='ODP_TEMPEL').length,1);
+});
