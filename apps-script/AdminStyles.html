@@ -291,4 +291,30 @@
 #template-fields>h2{margin:24px 0 8px;font-size:21px}
 #assignment-add{margin-bottom:18px}
 @media(max-width:700px){#template-fields .assignment-member{padding:15px}#template-fields .public-fields{grid-template-columns:1fr}}
+
+#admin-app .admin-trend{margin:0 0 18px;padding:20px 22px}
+#admin-app .trend-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+#admin-app .trend-head h2{margin:0 0 4px;color:#203d5a;font-size:18px}
+#admin-app .trend-head p{font-size:12px;color:#52687e;margin:0 0 16px}
+#admin-app .trend-legend{display:flex;gap:12px;white-space:nowrap;font-size:12px;color:#3f5265}
+#admin-app .trend-legend span{display:flex;align-items:center;gap:5px}
+#admin-app .trend-legend i{display:block;width:10px;height:10px;background:#42658c;border-radius:2px}
+#admin-app .trend-legend span+span i{background:#77a6c6}
+#admin-app .trend-rows{display:grid;gap:10px}
+#admin-app .trend-row{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:12px;align-items:center;font-size:12px;color:#243f58}
+#admin-app .trend-row>div{display:grid;gap:3px}
+#admin-app .trend-row progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;border:0;border-radius:4px;background:#e9eff5;overflow:hidden}
+#admin-app .trend-row progress::-webkit-progress-bar{background:#e9eff5}
+#admin-app .trend-row .trend-in::-webkit-progress-value{background:#42658c;border-radius:4px}
+#admin-app .trend-row .trend-out::-webkit-progress-value{background:#77a6c6;border-radius:4px}
+#admin-app .trend-row .trend-in::-moz-progress-bar{background:#42658c}
+#admin-app .trend-row .trend-out::-moz-progress-bar{background:#77a6c6}
+#admin-app .trend-row strong{text-align:right;font-variant-numeric:tabular-nums}
+#admin-app .report-filters{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+#admin-app .report-filters label{display:grid;gap:4px;min-width:130px;flex:1;font-size:12px}
+#admin-app .report-filters button{min-height:40px}
+#admin-app .report-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px;color:#52687e;font-size:13px}
+#admin-app .report-pagination>div{display:flex;gap:8px}
+#admin-app .report-pagination button:disabled{opacity:.48;cursor:default}
+@media(max-width:760px){#admin-app .admin-trend{padding:16px;margin-bottom:12px}#admin-app .trend-head{display:block}#admin-app .trend-legend{margin-bottom:12px}#admin-app .trend-row{grid-template-columns:52px minmax(0,1fr) 54px;gap:8px}#admin-app .report-filters button{flex:1 1 110px}#admin-app .report-pagination{flex-wrap:wrap}}
 </style>

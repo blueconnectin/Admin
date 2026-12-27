@@ -1,0 +1,25 @@
+<script>
+'use strict';
+window.admReports=(()=>{
+ const str=v=>String(v??''),normal=v=>str(v).toLocaleLowerCase('id-ID');
+ function selectLetters(rows,{kind='ALL',query='',month='',status=''}={}){
+  const q=normal(query).trim();
+  return rows.filter(r=>(kind==='ALL'||r.kind===kind)&&(!month||str(r.TANGGAL_SURAT).startsWith(month))&&(!status||r.STATUS===status)&&[r.NOMOR_SURAT,r.PERIHAL,r.PIHAK].some(v=>normal(v).includes(q)));
+ }
+ function selectArchives(rows,letters,categoryName,{query='',category='',reference=''}={}){
+  const q=normal(query).trim();
+  return rows.filter(a=>{
+   const ref=letters.find(r=>r.kind===a.REFERENSI_JENIS&&r.ID===a.REFERENSI_ID);
+   return (!category||(category==='_NONE_'?!a.KATEGORI_ID:a.KATEGORI_ID===category))&&(!reference||(reference==='linked'?!!ref:!ref))&&[a.NAMA,categoryName(a.KATEGORI_ID),ref?.NOMOR_SURAT].some(v=>normal(v).includes(q));
+  });
+ }
+ function months(rows,date){
+  const keys=[],[year,month]=str(date).slice(0,7).split('-').map(Number);
+  for(let offset=5;offset>=0;offset--){const t=new Date(Date.UTC(year,month-1-offset,1));keys.push(t.toISOString().slice(0,7))}
+  return keys.map(key=>({month:key,incoming:rows.filter(r=>r.kind==='MASUK'&&str(r.TANGGAL_TERIMA).startsWith(key)).length,outgoing:rows.filter(r=>r.kind==='KELUAR'&&str(r.TANGGAL_SURAT).startsWith(key)).length}));
+ }
+ function page(rows,requested,size=30){const pages=Math.max(1,Math.ceil(rows.length/size)),index=Math.max(1,Math.min(pages,Number(requested)||1));return {rows:rows.slice((index-1)*size,index*size),index,pages,total:rows.length};}
+ function csv(headers,rows){const cell=value=>{let s=str(value);if(/^[\s\uFEFF]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};return '\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n');}
+ return {selectLetters,selectArchives,months,page,csv};
+})();
+</script>
