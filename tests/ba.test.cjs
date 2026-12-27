@@ -27,3 +27,21 @@ test('issued BA is searchable without private data and duplicates cannot be subm
  assert.throws(()=>finish(f,second),/PENGAJUAN_SUDAH_ADA/);
  assert.equal(f.pub({action:'publicBACheck',query:first.fields.odpNumber}).records.filter(r=>r.kind==='ODP_TEMPEL').length,1);
 });
+
+test('BA and ordinary requests cannot share a client ID or disclose another request note',()=>{
+ const f=setup(),p=payload(),otherCode=code();
+ const other={action:'publicCreateRequest',requestId:p.requestId,accessCode:otherCode,kind:'WIFI_FASUM',name:'Other applicant',phone:'08123456789',location:'Other location',description:'Other'};
+ f.c.admPublicDispatch_(other);assert.throws(()=>f.pub(p),/REQUEST_CONFLICT/);
+ const b=payload();f.pub(b);
+ assert.throws(()=>f.c.admPublicDispatch_({...other,requestId:b.requestId}),/REQUEST_CONFLICT/);
+ // Simulate a historic collision, never overwrite or disclose it through a BA capability.
+ f.c.admWrite_('ADM_Pengajuan',{ID:b.requestId,JENIS:b.fields.kind,AKSES_HASH:f.c.admAccess_({accessCode:otherCode}),REQUEST_HASH:'unrelated',STATUS:'Diproses',CATATAN:'Other private note'});
+ assert.throws(()=>f.pub({action:'publicBARead',requestId:b.requestId,accessCode:b.accessCode}),/REQUEST_CONFLICT/);
+ assert.equal(f.c.admPublicDispatch_({action:'publicLookupRequest',accessCode:otherCode}).status,'Diajukan');
+});
+test('repeated identical draft attachment acknowledgement leaves revision unchanged',()=>{
+ const f=setup(),p=payload();f.pub(p);
+ const file={mimeType:'image/png',base64:Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]).toString('base64')};
+ upload(f,p,'ktp',file);const before=f.c.admRows_('ADM_BA')[0].REVISI;
+ upload(f,p,'ktp',file);assert.equal(f.c.admRows_('ADM_BA')[0].REVISI,before);
+});

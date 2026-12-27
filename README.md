@@ -62,3 +62,5 @@ Setelah push, pastikan workflow Sync Administrasi selesai, lalu build/deploy Wor
 
 ## Build otomatis Cloudflare
 Hubungkan Workers Builds ke repository `blueconnectin/Admin`, production branch `main`, root `/`. Gunakan build command `npm run build` dan deploy command `npx wrangler deploy --config wrangler.jsonc`. Aktifkan build otomatis setiap push ke main dan pertahankan secret runtime `ADMIN_APPS_SCRIPT_URL`. Konfirmasi keberhasilan lewat log Builds dan beranda publik pada domain Administrasi; workflow sinkronisasi Apps Script terpisah dari deploy frontend.
+
+Pengajuan publik tetap tanpa login. Batas harian per alur memakai tanggal Jakarta dan pengaturan positif ADM_PUBLIC_DAILY_LIMIT; retry yang sudah tercatat tetap diizinkan. Nomor RAB memakai urutan tertinggi di tahun dokumen agar nomor lama tidak ditimpa. Pengajuan BA dan register hanya dihubungkan jika identitas permintaan dan bukti akses cocok; konflik tidak mengubah data lama. Versi frontend dapat diperiksa melalui /version.json. Data administrasi dan folder BA tetap dipisahkan dari akses publik layanan.

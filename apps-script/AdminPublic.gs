@@ -10,6 +10,9 @@ function admTemplateFields_(body){const fields=[...new Set((body.match(/\{\{[A-Z
 function admPublicTemplate_(r){return {ID:r.ID,NAMA:r.NAMA,KODE:r.KODE,FIELDS:admTemplateFields_(String(r.ISI)),REVISI:r.REVISI};}
 function admAccess_(p){if(typeof p.accessCode!=='string'||!/^[a-f0-9]{64}$/.test(p.accessCode))throw Error('KODE_AKSES_TIDAK_VALID');return admAuthDigest_('document:'+p.accessCode);}
 function admPublicReceipt_(r,letter){return letter?{id:r.ID,number:r.NOMOR_SURAT,date:r.TANGGAL_SURAT,template:r.TEMPLATE_NAMA,body:r.ISI,...(r.TEMPLATE_ID===ADM_ASSIGNMENT_ID_?{assignment:JSON.parse(r.DATA_JSON)}:{})}:{id:r.ID,kind:r.JENIS,status:r.STATUS,note:r.CATATAN||'',created:r.DIBUAT_PADA,updated:r.DIUBAH_PADA};}
+// Each creation workflow retains its existing daily quota; interpret the configured value consistently.
+function admPublicDailyLimit_(){const raw=Number(PropertiesService.getScriptProperties().getProperty('ADM_PUBLIC_DAILY_LIMIT'));return Number.isSafeInteger(raw)&&raw>0?raw:200;}
+function admJakartaDay_(value){const d=new Date(value);return Number.isFinite(d.getTime())?Utilities.formatDate(d,'Asia/Jakarta','yyyy-MM-dd'):'';}
 function admPublicDispatch_(p){
  const actions=['publicBootstrap','publicCreateLetter','publicCreateRequest','publicLookupRequest','publicLookupLetter'];if(!actions.includes(p.action))throw Error('INVALID_ACTION');
  const lock=LockService.getScriptLock();lock.waitLock(30000);try{
@@ -32,9 +35,10 @@ function admPublicDispatch_(p){
   fingerprint=admAuthDigest_(JSON.stringify(record));
  }
  const old=rows.find(r=>r.ID===p.requestId);if(old){if(!admAuthEqual_(old.AKSES_HASH,accessHash)||!admAuthEqual_(old.REQUEST_HASH,fingerprint))throw Error('REQUEST_CONFLICT');return admPublicReceipt_(old,letter);}
+ if(!letter&&admRows_('ADM_BA').some(r=>r.ID===p.requestId))throw Error('REQUEST_CONFLICT');
  const now=new Date().toISOString(),date=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyy-MM-dd');
  const count=[...admRows_('ADM_SuratTemplate'),...admRows_('ADM_Pengajuan')].filter(r=>Utilities.formatDate(new Date(r.DIBUAT_PADA),'Asia/Jakarta','yyyy-MM-dd')===date).length;
- const configured=Number(PropertiesService.getScriptProperties().getProperty('ADM_PUBLIC_DAILY_LIMIT'));const limit=Number.isInteger(configured)&&configured>0?configured:200;if(count>=limit)throw Error('BATAS_HARIAN_TERCAPAI');
+ const limit=admPublicDailyLimit_();if(count>=limit)throw Error('BATAS_HARIAN_TERCAPAI');
  if(letter){
   const template=admRows_('ADM_Template').find(r=>r.ID===p.templateId&&r.AKTIF===true);if(!template)throw Error('TEMPLATE_TIDAK_TERSEDIA');if(Number(p.templateRevision)!==Number(template.REVISI))throw Error('TEMPLATE_BERUBAH_MUAT_ULANG');
   const values=JSON.parse(record.DATA_JSON);for(const k of admTemplateFields_(template.ISI)){if(k!=='ISI_TAMBAHAN'&&!values[k])throw Error('LENGKAPI_FORMULIR');}

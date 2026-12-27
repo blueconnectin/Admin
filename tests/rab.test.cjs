@@ -18,3 +18,13 @@ test('existing full RAB data stays readable and legacy review remains available'
  const read=f.c.admRABDispatch_({action:'publicRABRead',accessCode});assert.equal(read.totals.margin,760);assert.equal(read.data.items.length,1);
  assert(f.c.admRABDispatch_({action:'rabUpdateStatus',ID:id,revision:1,status:'Disetujui',note:'Reviewed'},{admin:true}).updated);
 });
+
+test('RAB numbering advances beyond highest existing sequence rather than row count; quota uses Jakarta day',()=>{
+ const f=rabFixture(),p={action:'publicRABCreate',requestId:crypto.randomUUID(),accessCode:'e'.repeat(64),fields:fields()};
+ f.c.admRABSheet_();
+ f.c.admWrite_('ADM_RAB',{ID:crypto.randomUUID(),NOMOR:'0042/RAB/PERMIT/BCI/2026',JENIS:'PERMIT',DATA_JSON:'{}',TOTAL_JSON:'{}',AKSES_HASH:'prior',REQUEST_HASH:'prior',STATUS:'Dokumen dibuat',DIBUAT_PADA:'2026-12-04T19:00:00.000Z'});
+ f.props.set('ADM_PUBLIC_DAILY_LIMIT','1');assert.throws(()=>f.c.admRABDispatch_(p),/BATAS_HARIAN_TERCAPAI/);
+ f.props.set('ADM_PUBLIC_DAILY_LIMIT','-5');
+ const first=f.c.admRABDispatch_(p);assert.equal(first.number,'0043/RAB/PROJEK/BCI/2026');
+ assert.equal(f.c.admRABDispatch_(p).number,first.number);
+});
