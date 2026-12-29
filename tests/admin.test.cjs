@@ -6,3 +6,36 @@ function authFixture(){const f=fixture();f.c.prepareAdminSetup();f.code=f.logs.a
 const salt=()=>crypto.randomBytes(32).toString('hex'),proof=(p,s)=>crypto.pbkdf2Sync(p,s,100000,32,'sha256').toString('hex');
 test('independent accounts require one-time owner setup and sessions; staff cannot administer categories or users',()=>{const f=authFixture(),s=salt();assert(f.auth('authSetup',{code:f.code,name:'Admin',email:'admin@example.test',salt:s,proof:proof('Test-Admin-123',s)}).ok);const a=f.auth('authLogin',{email:'admin@example.test',proof:proof('Test-Admin-123',s)}).result;assert.equal(f.auth('authSetup',{code:f.code}).error,'ADMIN_ALREADY_CONFIGURED');assert.equal(f.post({action:'bootstrap',admin:true}).error,'AUTH_REQUIRED');assert(f.post({action:'bootstrap',sessionToken:a.sessionToken}).ok);const t=salt();assert(f.auth('authCreateUser',{name:'Staf',email:'staff@example.test',role:'STAF',salt:t,proof:proof('Test-Staff-123',t)},a.sessionToken).ok);const staff=f.auth('authLogin',{email:'staff@example.test',proof:proof('Test-Staff-123',t)}).result;assert.equal(f.auth('authUsers',{},staff.sessionToken).error,'ADMIN_REQUIRED');assert.equal(f.post({action:'saveCategory',admin:true,sessionToken:staff.sessionToken}).error,'ADMIN_REQUIRED');assert.equal(f.post({action:'saveLetter',...letter(),sessionToken:staff.sessionToken}).error,'ADMIN_REQUIRED');const user=f.auth('authUsers',{},a.sessionToken).result.users.find(u=>u.email==='staff@example.test'),u=salt();assert(f.auth('authPassword',{id:user.id,salt:u,proof:proof('Changed-Staff-123',u)},a.sessionToken).ok);assert.equal(f.auth('authMe',{},staff.sessionToken).error,'AUTH_REQUIRED');assert(!JSON.stringify(f.sheets.ADM_Akun.rows).includes('Test-Staff-123'));f.setUser('');assert.throws(()=>f.c.prepareAdminSetup(),/OWNER_REQUIRED/);});
 module.exports={authFixture,letter};
+
+test('Administrasi SSO binds only verified BCI members using existing native password; STAF cannot access admin and public workflow remains open',()=>{
+ const f=authFixture(),s=salt();assert(f.auth('authSetup',{code:f.code,name:'Admin',email:'admin@example.test',salt:s,proof:proof('Test-Admin-123',s)}).ok);
+ const a=f.auth('authLogin',{email:'admin@example.test',proof:proof('Test-Admin-123',s)}).result,t=salt(),pass='Test-Staff-123';
+ assert(f.auth('authCreateUser',{name:'Staf',email:'staff@example.test',role:'STAF',salt:t,proof:proof(pass,t)},a.sessionToken).ok);
+ const staff=f.auth('authLogin',{email:'staff@example.test',proof:proof(pass,t)}).result;
+ let uid='syntheticStaff',portalAdmin=false,status=200,audience='blueconnect-administrasi';
+ f.c.UrlFetchApp={fetch:(url,opts)=>{assert.equal(url,'https://mobile.blueconnect.id/api/administrasi/identity');assert.equal(opts.headers.Authorization,'Bearer a.b.c');assert.equal(opts.followRedirects,false);return{getResponseCode:()=>status,getContentText:()=>JSON.stringify({audience,uid,portalAdmin,expiresAt:Math.floor(f.c.Date.now()/1000)+300})}}};
+ const link={portalToken:'a.b.c',email:'staff@example.test',proof:proof(pass,t),confirmed:true};
+ assert.equal(f.auth('authPortalLogin',{portalToken:'bad'}).error,'PORTAL_ACCESS_DENIED');
+ assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_LINK_REQUIRED');assert.equal(f.sheets.Portal_Administrasi_Links,undefined);
+ assert.equal(f.auth('authPortalLink',{...link,confirmed:false}).error,'PORTAL_CONFIRM_REQUIRED');
+ assert.equal(f.auth('authPortalLink',{...link,proof:'f'.repeat(64)}).error,'INVALID_CREDENTIALS');
+ assert.equal(f.auth('authPortalLink',{...link,email:'admin@example.test',proof:proof('Test-Admin-123',s)}).error,'PORTAL_ACCESS_DENIED');
+ const linked=f.auth('authPortalLink',link).result;assert.equal(linked.user.id,staff.user.id);assert.equal(linked.user.role,'STAF');
+ assert.equal(f.post({action:'bootstrap',sessionToken:linked.sessionToken}).error,'ADMIN_REQUIRED');
+ assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).result.user.id,staff.user.id);
+ uid='other';assert.equal(f.auth('authPortalLink',link).error,'PORTAL_LINK_CONFLICT');uid='syntheticStaff';
+ status=401;assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_ACCESS_DENIED');status=503;assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_UNAVAILABLE');status=200;
+ assert.equal(f.auth('authPortalLogout',{},staff.sessionToken).result.signedOut,false);
+ assert.equal(f.auth('authPortalRevoke',{id:staff.user.id,confirmed:true},linked.sessionToken).error,'ADMIN_REQUIRED');
+ assert(f.auth('authPortalRevoke',{id:staff.user.id,confirmed:true},a.sessionToken).ok);
+ assert.equal(f.auth('authMe',{},linked.sessionToken).error,'AUTH_REQUIRED');assert(f.auth('authMe',{},staff.sessionToken).ok);
+ assert(f.auth('authPortalLink',link).ok);assert(f.auth('authSetActive',{id:staff.user.id,active:false},a.sessionToken).ok);
+ assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_LINK_REQUIRED');
+ uid='syntheticAdmin';portalAdmin=true;const admin=f.auth('authPortalLink',{...link,email:'admin@example.test',proof:proof('Test-Admin-123',s)}).result;assert.equal(admin.user.role,'ADMIN');assert(f.post({action:'bootstrap',sessionToken:admin.sessionToken}).ok);assert(f.post({action:'publicBootstrap'}).ok);
+});
+test('owner-only Administrasi callback diagnostic uses a synthetic token and no account data',()=>{
+ const f=fixture();let calls=0,checks=0;f.c.ScriptApp={AuthMode:{FULL:'full'},requireScopes:(mode,scopes)=>{checks++;assert.equal(mode,'full');assert.equal(scopes[0],'https://www.googleapis.com/auth/script.external_request');}};
+ f.c.UrlFetchApp={fetch:(url,opts)=>{calls++;assert.equal(url,'https://mobile.blueconnect.id/api/administrasi/identity');assert.equal(opts.headers.Authorization,'Bearer a.b.c');return{getResponseCode:()=>401};}};
+ f.setUser('');assert.throws(()=>f.c.testAdministrasiPortalConnection(),/OWNER_REQUIRED/);assert.equal(calls,0);
+ f.setUser('owner@example.test');f.c.testAdministrasiPortalConnection();assert.equal(checks,1);assert.equal(calls,1);assert.match(f.logs.at(-1),/HTTP 401/);
+});
