@@ -18,7 +18,7 @@ function admAuthPublic_(r){return {id:r[0],email:r[1],name:String(r[2]).replace(
 const ADM_PORTAL_HEADERS_=['LINK_ID','PORTAL_UID','ADM_USER_ID','ACTIVE','CREATED_AT'];
 function admPortalIdentity_(token){
  if(typeof token!=='string'||token.length>16000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))throw Error('PORTAL_ACCESS_DENIED');
- let response;try{response=UrlFetchApp.fetch('https://mobile.blueconnect.id/api/administrasi/identity',{method:'get',headers:{Authorization:'Bearer '+token,'X-BCI-Policy-Version':'1'},muteHttpExceptions:true,followRedirects:false,validateHttpsCertificates:true});}catch{throw Error('PORTAL_UNAVAILABLE');}
+ let response;try{response=UrlFetchApp.fetch('https://mobile.blueconnect.id/api/administrasi/identity',{method:'get',headers:{Authorization:'Bearer '+token,'X-BCI-Policy-Version':'1','X-BCI-Profile-Version':'1'},muteHttpExceptions:true,followRedirects:false,validateHttpsCertificates:true});}catch{throw Error('PORTAL_UNAVAILABLE');}
  if(response.getResponseCode()>=500)throw Error('PORTAL_UNAVAILABLE');
  if(response.getResponseCode()!==200)throw Error('PORTAL_ACCESS_DENIED');
  let d;try{d=JSON.parse(response.getContentText());}catch{throw Error('PORTAL_ACCESS_DENIED');}
@@ -55,6 +55,32 @@ function admAuthIssue_(sh,u,now,linkId=''){
  admAuthAudit_(u[0],linkId?'LOGIN_ADM_BCI':'LOGIN_ADM',u[0]);
  return {user:admAuthPublic_(u),sessionToken:token};
 }
+// Explicit new-profile intent comes only from the verified BCI identity response.
+function admProvisionProfile_(sh,rows,identity,now){
+ const grant=identity.profileProvision;
+ if(!grant||typeof grant.grantId!=='string'||!/^[-a-f0-9]{36}$/.test(grant.grantId)||!["STAF"].includes(grant.role)||grant.role!==identity.requiredRole||identity.expiresAt<=Math.floor(now/1000))throw Error('PORTAL_LINK_REQUIRED');
+ const email=admAuthEmail_(grant.email),name=String(grant.name||'').trim(),id='ADMU-BCI-'+grant.grantId;
+ if(!name||name.length>100||/^[=+@-]/.test(email)||/[\r\n\x00-\x1f]/.test(name))throw Error('PORTAL_LINK_REQUIRED');
+ const marker=admAuthDigest_('portal-provision:'+grant.grantId+':'+identity.uid);
+ const links=admPortalLinks_();
+ // Do not resurrect revoked links or silently take over an existing native record.
+ if(links.rows.some(r=>r[1]===identity.uid||r[2]===id))throw Error('PORTAL_LINK_REQUIRED');
+ const matches=rows.filter(r=>r[0]===id||String(r[1]||'').trim().toLowerCase()===email);
+ if(matches.length>1)throw Error('PORTAL_LINK_CONFLICT');
+ const existing=matches[0];
+ if(existing&&(existing[0]!==id||existing[1]!==email||existing[3]!==grant.role||!admAuthPublic_(existing).active||!admAuthEqual_(existing[6],marker)))throw Error('PORTAL_LINK_REQUIRED');
+ if(grant.nip)throw Error('PORTAL_LINK_REQUIRED');
+ const header=sh.users.getDataRange().getValues()[0]||[];
+ if(ADM_AUTH_HEADERS_.some((h,i)=>header[i]!==h))throw Error('PORTAL_LINK_CONFLICT');
+ let u=existing;
+ if(!u){u=[id,email,"'"+name,grant.role,true,admAuthRandom_(),marker,1,0,0,new Date(),new Date()];sh.users.appendRow(u);rows.push(u);}
+ admPortalRole_(u,identity);
+ 
+ const binding=['LINK-'+Utilities.getUuid(),identity.uid,id,true,new Date()];
+ admPortalLinks_(true).sheet.appendRow(binding);
+ admAuthAudit_(id,'PROVISION_BCI_PROFILE',id);
+ return {u,binding};
+}
 function admPortalExchange_(sh,rows,x,identity,now,link){
  if(identity.expiresAt<=Math.floor(now/1000))throw Error('PORTAL_ACCESS_DENIED');
  let active=admPortalLinks_().rows.filter(r=>r[3]===true);
@@ -69,7 +95,7 @@ function admPortalExchange_(sh,rows,x,identity,now,link){
   binding=uidMatches[0];
   if(!binding){binding=['LINK-'+Utilities.getUuid(),identity.uid,u[0],true,new Date()];admPortalLinks_(true).sheet.appendRow(binding);admAuthAudit_(u[0],'LINK_ADM_BCI',u[0]);}
  }else{
-  binding=uidMatches[0];if(!binding)throw Error('PORTAL_LINK_REQUIRED');
+  binding=uidMatches[0];if(!binding){const prepared=admProvisionProfile_(sh,rows,identity,now);u=prepared.u;binding=prepared.binding;active.push(binding);}
   const sameNative=active.filter(r=>r[2]===binding[2]);if(sameNative.length!==1)throw Error('PORTAL_LINK_CONFLICT');
   const matches=rows.filter(r=>r[0]===binding[2]);if(matches.length!==1)throw Error('PORTAL_ACCESS_DENIED');u=matches[0];admPortalRole_(u,identity);
  }
