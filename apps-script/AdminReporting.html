@@ -2,15 +2,23 @@
 'use strict';
 window.admReports=(()=>{
  const str=v=>String(v??''),normal=v=>str(v).toLocaleLowerCase('id-ID');
+ // A reference is only valid for the exact letter kind and ID; index once for
+ // each immutable bootstrap list rather than scanning the list for every archive.
+ function letterIndex(letters){
+  const byKind=new Map();
+  for(const r of letters){if(!byKind.has(r.kind))byKind.set(r.kind,new Map());const byId=byKind.get(r.kind);if(!byId.has(r.ID))byId.set(r.ID,r);}
+  return (kind,id)=>byKind.get(kind)?.get(id);
+ }
  function selectLetters(rows,{kind='ALL',query='',month='',status=''}={}){
   const q=normal(query).trim();
-  return rows.filter(r=>(kind==='ALL'||r.kind===kind)&&(!month||str(r.TANGGAL_SURAT).startsWith(month))&&(!status||r.STATUS===status)&&[r.NOMOR_SURAT,r.PERIHAL,r.PIHAK].some(v=>normal(v).includes(q)));
+  return rows.filter(r=>(kind==='ALL'||r.kind===kind)&&(!month||str(r.TANGGAL_SURAT).startsWith(month))&&(!status||r.STATUS===status)&&(!q||[r.NOMOR_SURAT,r.PERIHAL,r.PIHAK].some(v=>normal(v).includes(q))));
  }
  function selectArchives(rows,letters,categoryName,{query='',category='',reference=''}={}){
-  const q=normal(query).trim();
+  const q=normal(query).trim(),find=letterIndex(letters);
   return rows.filter(a=>{
-   const ref=letters.find(r=>r.kind===a.REFERENSI_JENIS&&r.ID===a.REFERENSI_ID);
-   return (!category||(category==='_NONE_'?!a.KATEGORI_ID:a.KATEGORI_ID===category))&&(!reference||(reference==='linked'?!!ref:!ref))&&[a.NAMA,categoryName(a.KATEGORI_ID),ref?.NOMOR_SURAT].some(v=>normal(v).includes(q));
+   if(category&&(category==='_NONE_'?!!a.KATEGORI_ID:a.KATEGORI_ID!==category))return false;
+   const ref=find(a.REFERENSI_JENIS,a.REFERENSI_ID);
+   return (!reference||(reference==='linked'?!!ref:!ref))&&(!q||[a.NAMA,categoryName(a.KATEGORI_ID),ref?.NOMOR_SURAT].some(v=>normal(v).includes(q)));
   });
  }
  function months(rows,date){
@@ -20,6 +28,6 @@ window.admReports=(()=>{
  }
  function page(rows,requested,size=30){const pages=Math.max(1,Math.ceil(rows.length/size)),index=Math.max(1,Math.min(pages,Number(requested)||1));return {rows:rows.slice((index-1)*size,index*size),index,pages,total:rows.length};}
  function csv(headers,rows){const cell=value=>{let s=str(value);if(/^[\s\uFEFF]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};return '\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n');}
- return {selectLetters,selectArchives,months,page,csv};
+ return {selectLetters,selectArchives,letterIndex,months,page,csv};
 })();
 </script>
