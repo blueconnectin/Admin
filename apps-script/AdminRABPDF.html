@@ -1,6 +1,6 @@
 <script>
 window.admRABPDF=async function(record,applicant){
- if(!window.jspdf?.jsPDF)throw Error('Pembuat PDF belum tersedia. Muat ulang aplikasi.');
+ await window.admLoadVendor('pdf');
  const d=record.data,t=record.totals,c=d.letter||{company:'PT Blue Connect Indonesia',address:'',director:''},doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
  const money=n=>'Rp '+new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(n),text=s=>String(s??''),dark=()=>doc.setTextColor(25,47,65);
  let y=50;const left=22,width=166,bottom=268;

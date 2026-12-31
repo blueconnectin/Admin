@@ -1,5 +1,28 @@
 <script>
 'use strict';
+// Load document tools at the point of use. Keep successful loads and share an
+// in-flight request; a failed request can be retried without refreshing the app.
+window.admLoadVendor=(()=>{
+ const base=document.currentScript?.src||document.baseURI;
+ const vendors={pdf:{file:'jspdf.umd.min.js',ready:()=>!!window.jspdf?.jsPDF},sheet:{file:'xlsx.mini.min.js',ready:()=>!!window.XLSX?.read}};
+ const pending=new Map();
+ return function(kind){
+  const spec=Object.hasOwn(vendors,kind)&&vendors[kind];
+  if(!spec)return Promise.reject(Error('Perangkat dokumen tidak dikenal.'));
+  if(spec.ready())return Promise.resolve();
+  if(pending.has(kind))return pending.get(kind);
+  const tag=document.createElement('script');tag.src=new URL('vendor/'+spec.file,base).href;tag.async=true;
+  const task=new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=()=>{settled=true;clearTimeout(timer);tag.onload=tag.onerror=null;};
+   const fail=()=>{if(settled)return;finish();pending.delete(kind);tag.remove();reject(Error('Perangkat dokumen belum dapat dimuat. Coba lagi.'));};
+   const timer=setTimeout(fail,25000);
+   tag.onload=()=>{if(settled)return;if(!spec.ready())return fail();finish();resolve();};
+   tag.onerror=fail;
+  });
+  pending.set(kind,task);document.head.append(tag);return task;
+ };
+})();
 window.admBA=(()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let pending=null,loading=false,observers=[],pdfBackdrop=null;
@@ -34,7 +57,7 @@ window.admBA=(()=>{
   };
  }
  async function backdrop(){if(!pdfBackdrop)pdfBackdrop=new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>{pdfBackdrop=null;reject(Error('Kop surat belum dapat dimuat. Coba lagi.'));};image.src='icons/ba-letterhead.png';});return pdfBackdrop;}
- async function makePDF(record){if(!window.jspdf?.jsPDF)throw Error('Pembuat PDF belum tersedia. Muat ulang aplikasi.');const image=await backdrop(),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});const f=record.fields,t=record.snapshot.template,c=record.snapshot.settings;let y=36;const left=25,width=160,bottom=269,line=4.05;const bg=()=>doc.addImage(image,'PNG',0,0,210,297,'BA_LETTERHEAD','FAST');bg();
+ async function makePDF(record){await window.admLoadVendor('pdf');const image=await backdrop(),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});const f=record.fields,t=record.snapshot.template,c=record.snapshot.settings;let y=36;const left=25,width=160,bottom=269,line=4.05;const bg=()=>doc.addImage(image,'PNG',0,0,210,297,'BA_LETTERHEAD','FAST');bg();
   function room(height){if(y+height>bottom){doc.addPage();bg();y=36;}}
   function text(value,{bold=false,size=9.5,indent=0,after=2,align='left'}={}){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);const lines=doc.splitTextToSize(String(value),width-indent);room(lines.length*line+after);doc.text(lines,align==='center'?105:align==='right'?185:left+indent,y,{align});y+=lines.length*line+after;}
   function row(label,value){doc.setFont('helvetica','normal');doc.setFontSize(9.5);const values=doc.splitTextToSize(String(value),112),labels=doc.splitTextToSize(label,41);room(Math.max(values.length,labels.length)*line+1);doc.text(labels,left,y);doc.text(':',left+43,y);doc.text(values,left+47,y);y+=Math.max(values.length,labels.length)*line+1;}
